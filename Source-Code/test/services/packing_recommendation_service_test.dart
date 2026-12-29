@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:altitude_pack/data/temperature_bands.dart';
+import 'package:altitude_pack/models/clothing_suggestion.dart';
 import 'package:altitude_pack/models/packing_category.dart';
 import 'package:altitude_pack/models/temperature_band.dart';
 import 'package:altitude_pack/services/packing_recommendation_service.dart';
@@ -56,5 +58,44 @@ void main() {
     );
 
     expect(() => service.recommendationsFor(unknownBand), throwsArgumentError);
+  });
+
+  test('removes duplicate names ignoring case and repeated whitespace', () {
+    const band = TemperatureBand(
+      id: 'test',
+      label: 'Test',
+      description: 'Test band.',
+      representativeTemperatureCelsius: 1,
+    );
+    const deduplicatingService = PackingRecommendationService(
+      recommendationsByBand: {
+        'test': [
+          ClothingSuggestion(
+            name: 'Warm hiking socks',
+            description: 'First recommendation.',
+            category: PackingCategory.footwear,
+            icon: Icons.hiking,
+          ),
+          ClothingSuggestion(
+            name: '  WARM   HIKING Socks ',
+            description: 'Duplicate recommendation.',
+            category: PackingCategory.accessories,
+            icon: Icons.back_hand_outlined,
+          ),
+          ClothingSuggestion(
+            name: 'Insulated gloves',
+            description: 'A distinct recommendation.',
+            category: PackingCategory.accessories,
+            icon: Icons.back_hand_outlined,
+          ),
+        ],
+      },
+    );
+
+    final suggestions = deduplicatingService.recommendationsFor(band);
+
+    expect(suggestions, hasLength(2));
+    expect(suggestions.first.name, 'Warm hiking socks');
+    expect(suggestions.last.name, 'Insulated gloves');
   });
 }

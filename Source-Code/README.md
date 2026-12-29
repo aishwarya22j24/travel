@@ -47,7 +47,9 @@ the initial offline data source separate as the app grows.
 Temperature selection uses the explicit band boundaries; Continue stays disabled
 until a band is selected, and recommendations use that band's representative
 temperature. Clothing suggestions are stored locally in
-`lib/data/temperature_recommendations.dart`; no external API is used.
+`lib/data/temperature_recommendations.dart`; no external API is used. The
+recommendation service removes duplicate names case-insensitively and ignores
+leading, trailing, and repeated spaces.
 
 ## Starting a new project here
 
