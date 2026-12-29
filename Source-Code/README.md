@@ -33,8 +33,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tool\serve_web.ps1 -WebRoo
 lib/
   app.dart             App root and top-level MaterialApp configuration
   main.dart            Application entry point
-  data/                Built-in packing item and temperature-band data
-  models/              Packing items, categories, and temperature bands
+  data/                Offline packing items, temperature bands, and recommendations
+  models/              Packing items, categories, temperature bands, and suggestions
   screens/             Splash, home, temperature, recommendations, list, and about screens
   services/            Recommendation logic, separate from presentation
   theme/               Shared colors and Material theme
@@ -46,7 +46,8 @@ and reusable widgets render the results. This keeps UI, recommendation rules, an
 the initial offline data source separate as the app grows.
 Temperature selection uses the explicit band boundaries; Continue stays disabled
 until a band is selected, and recommendations use that band's representative
-temperature.
+temperature. Clothing suggestions are stored locally in
+`lib/data/temperature_recommendations.dart`; no external API is used.
 
 ## Starting a new project here
 

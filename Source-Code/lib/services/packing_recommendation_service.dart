@@ -1,12 +1,16 @@
-import '../data/default_packing_items.dart';
-import '../models/packing_item.dart';
+import '../data/temperature_recommendations.dart';
+import '../models/clothing_suggestion.dart';
+import '../models/temperature_band.dart';
 
 class PackingRecommendationService {
   const PackingRecommendationService();
 
-  List<PackingItem> recommendationsFor(double temperatureCelsius) {
-    return defaultPackingItems
-        .where((item) => item.isRecommendedAt(temperatureCelsius))
-        .toList(growable: false);
+  List<ClothingSuggestion> recommendationsFor(TemperatureBand band) {
+    final suggestions = temperatureRecommendations[band.id];
+    if (suggestions == null) {
+      throw ArgumentError.value(band.id, 'band.id', 'Unknown temperature band');
+    }
+
+    return suggestions;
   }
 }

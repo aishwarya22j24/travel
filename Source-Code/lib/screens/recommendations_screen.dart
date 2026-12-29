@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/temperature_band.dart';
+import '../models/packing_category.dart';
 import '../services/packing_recommendation_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/packing_item_tile.dart';
+import '../widgets/clothing_suggestion_tile.dart';
 
 class RecommendationsScreen extends StatelessWidget {
   const RecommendationsScreen({required this.temperatureBand, super.key});
@@ -22,9 +23,9 @@ class RecommendationsScreen extends StatelessWidget {
       );
     }
 
-    final temperatureCelsius = band.representativeTemperatureCelsius;
     final recommendations = const PackingRecommendationService()
-        .recommendationsFor(temperatureCelsius);
+        .recommendationsFor(band);
+    final temperatureCelsius = band.representativeTemperatureCelsius;
     final temperatureLabel =
         temperatureCelsius == temperatureCelsius.roundToDouble()
         ? '${temperatureCelsius.round()}°C'
@@ -57,10 +58,21 @@ class RecommendationsScreen extends StatelessWidget {
                 'Recommended to pack',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
-              const SizedBox(height: AppSpacing.xs),
-              Text('${recommendations.length} items for this temperature'),
-              const SizedBox(height: AppSpacing.sm),
-              for (final item in recommendations) PackingItemTile(item: item),
+              for (final category in PackingCategory.values)
+                if (recommendations.any(
+                  (suggestion) => suggestion.category == category,
+                )) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    category.label,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  for (final suggestion in recommendations.where(
+                    (suggestion) => suggestion.category == category,
+                  ))
+                    ClothingSuggestionTile(suggestion: suggestion),
+                ],
             ],
           ),
         ),
