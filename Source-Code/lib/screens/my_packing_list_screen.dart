@@ -1,10 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
-import 'packing_screen.dart';
 
 class MyPackingListScreen extends StatelessWidget {
-  const MyPackingListScreen({super.key});
+  const MyPackingListScreen({required this.onStartPacking, super.key});
+
+  final VoidCallback onStartPacking;
 
   @override
   Widget build(BuildContext context) {
@@ -37,13 +38,7 @@ class MyPackingListScreen extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.lg),
               FilledButton.icon(
-                onPressed: () {
-                  Navigator.of(context).pushReplacement(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const PackingScreen(),
-                    ),
-                  );
-                },
+                onPressed: onStartPacking,
                 icon: const Icon(Icons.terrain),
                 label: const Text('Start Packing'),
               ),

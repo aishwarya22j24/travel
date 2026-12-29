@@ -1,15 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
-import 'my_packing_list_screen.dart';
-import 'packing_screen.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({
+    required this.onStartPacking,
+    required this.onOpenPackingList,
+    super.key,
+  });
 
-  void _openScreen(BuildContext context, Widget screen) {
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
-  }
+  final VoidCallback onStartPacking;
+  final VoidCallback onOpenPackingList;
 
   @override
   Widget build(BuildContext context) {
@@ -43,8 +44,7 @@ class HomeScreen extends StatelessWidget {
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton.icon(
-                      onPressed: () =>
-                          _openScreen(context, const PackingScreen()),
+                      onPressed: onStartPacking,
                       icon: const Icon(Icons.terrain),
                       label: const Text('Start Packing'),
                     ),
@@ -53,8 +53,7 @@ class HomeScreen extends StatelessWidget {
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
-                      onPressed: () =>
-                          _openScreen(context, const MyPackingListScreen()),
+                      onPressed: onOpenPackingList,
                       icon: const Icon(Icons.checklist),
                       label: const Text('My Packing List'),
                     ),

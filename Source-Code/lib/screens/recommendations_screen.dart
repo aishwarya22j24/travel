@@ -3,27 +3,19 @@ import 'package:material_ui/material_ui.dart';
 import '../services/packing_recommendation_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/packing_item_tile.dart';
-import '../widgets/temperature_selector_card.dart';
 
-class PackingScreen extends StatefulWidget {
-  const PackingScreen({super.key});
+class RecommendationsScreen extends StatelessWidget {
+  const RecommendationsScreen({required this.temperatureCelsius, super.key});
 
-  @override
-  State<PackingScreen> createState() => _PackingScreenState();
-}
-
-class _PackingScreenState extends State<PackingScreen> {
-  final _recommendationService = const PackingRecommendationService();
-  double _temperatureCelsius = 4;
+  final double temperatureCelsius;
 
   @override
   Widget build(BuildContext context) {
-    final recommendations = _recommendationService.recommendationsFor(
-      _temperatureCelsius,
-    );
+    final recommendations = const PackingRecommendationService()
+        .recommendationsFor(temperatureCelsius);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Start Packing')),
+      appBar: AppBar(title: const Text('Recommendations')),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
@@ -36,16 +28,9 @@ class _PackingScreenState extends State<PackingScreen> {
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'Choose a temperature to get a practical clothing checklist '
-                'for your trip.',
+                'Clothing suggestions for a trail temperature of '
+                '${temperatureCelsius.round()}°C.',
                 style: Theme.of(context).textTheme.bodyLarge,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TemperatureSelectorCard(
-                temperatureCelsius: _temperatureCelsius,
-                onChanged: (value) {
-                  setState(() => _temperatureCelsius = value);
-                },
               ),
               const SizedBox(height: AppSpacing.lg),
               Text(
