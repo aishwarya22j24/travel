@@ -34,7 +34,7 @@ lib/
   app.dart             App root and top-level MaterialApp configuration
   main.dart            Application entry point
   data/                Built-in packing item and temperature-band data
-  models/              Domain models, such as PackingItem
+  models/              Packing items, categories, and temperature bands
   screens/             Splash, home, temperature, recommendations, list, and about screens
   services/            Recommendation logic, separate from presentation
   theme/               Shared colors and Material theme
