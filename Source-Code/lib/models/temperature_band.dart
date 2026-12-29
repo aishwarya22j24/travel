@@ -4,7 +4,9 @@ class TemperatureBand {
     required this.label,
     required this.description,
     this.minimumTemperatureCelsius,
+    this.minimumInclusive = true,
     this.maximumTemperatureCelsius,
+    this.maximumInclusive = true,
   }) : assert(
          minimumTemperatureCelsius == null ||
              maximumTemperatureCelsius == null ||
@@ -15,13 +17,25 @@ class TemperatureBand {
   final String label;
   final String description;
   final double? minimumTemperatureCelsius;
+  final bool minimumInclusive;
   final double? maximumTemperatureCelsius;
+  final bool maximumInclusive;
 
   bool contains(double temperatureCelsius) {
     final minimum = minimumTemperatureCelsius;
     final maximum = maximumTemperatureCelsius;
 
-    return (minimum == null || temperatureCelsius >= minimum) &&
-        (maximum == null || temperatureCelsius <= maximum);
+    final aboveMinimum =
+        minimum == null ||
+        (minimumInclusive
+            ? temperatureCelsius >= minimum
+            : temperatureCelsius > minimum);
+    final belowMaximum =
+        maximum == null ||
+        (maximumInclusive
+            ? temperatureCelsius <= maximum
+            : temperatureCelsius < maximum);
+
+    return aboveMinimum && belowMaximum;
   }
 }
