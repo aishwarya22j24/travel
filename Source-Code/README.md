@@ -50,6 +50,7 @@ temperature. Clothing suggestions are stored locally in
 `lib/data/temperature_recommendations.dart`; no external API is used. The
 recommendation service removes duplicate names case-insensitively and ignores
 leading, trailing, and repeated spaces.
+Recommendation cards expand to explain the purpose of each clothing category.
 
 ## Starting a new project here
 
