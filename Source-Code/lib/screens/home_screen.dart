@@ -1,65 +1,67 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../services/packing_recommendation_service.dart';
 import '../theme/app_theme.dart';
-import '../widgets/packing_item_tile.dart';
-import '../widgets/temperature_selector_card.dart';
+import 'my_packing_list_screen.dart';
+import 'packing_screen.dart';
 
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  @override
-  State<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends State<HomeScreen> {
-  final _recommendationService = const PackingRecommendationService();
-  double _temperatureCelsius = 4;
+  void _openScreen(BuildContext context, Widget screen) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+  }
 
   @override
   Widget build(BuildContext context) {
-    final recommendations = _recommendationService.recommendationsFor(
-      _temperatureCelsius,
-    );
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Altitude Pack'),
-        leading: const Icon(Icons.terrain),
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            children: [
-              Text(
-                'Pack for the mountain.',
-                style: Theme.of(context).textTheme.headlineSmall,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.terrain, size: 72, color: colorScheme.primary),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    'Altitude Pack',
+                    style: Theme.of(context).textTheme.headlineLarge,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  Text(
+                    'Plan what to wear on your next mountain trip with '
+                    'temperature-based packing recommendations.',
+                    style: Theme.of(context).textTheme.bodyLarge,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: () =>
+                          _openScreen(context, const PackingScreen()),
+                      icon: const Icon(Icons.terrain),
+                      label: const Text('Start Packing'),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () =>
+                          _openScreen(context, const MyPackingListScreen()),
+                      icon: const Icon(Icons.checklist),
+                      label: const Text('My Packing List'),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                'Choose a temperature to get a practical clothing checklist '
-                'for your trip.',
-                style: Theme.of(context).textTheme.bodyLarge,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TemperatureSelectorCard(
-                temperatureCelsius: _temperatureCelsius,
-                onChanged: (value) {
-                  setState(() => _temperatureCelsius = value);
-                },
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              Text(
-                'Recommended to pack',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text('${recommendations.length} items for this temperature'),
-              const SizedBox(height: AppSpacing.sm),
-              for (final item in recommendations) PackingItemTile(item: item),
-            ],
+            ),
           ),
         ),
       ),

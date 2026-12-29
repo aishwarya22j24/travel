@@ -35,7 +35,7 @@ lib/
   main.dart            Application entry point
   data/                Built-in packing recommendation data
   models/              Domain models, such as PackingItem
-  screens/             Splash and temperature-based home screens
+  screens/             Splash, home, packing, and list screens
   services/            Recommendation logic, separate from presentation
   theme/               Shared colors and Material theme
   widgets/             Reusable UI components shared by screens
