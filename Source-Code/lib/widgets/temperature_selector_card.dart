@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_theme.dart';
+
 class TemperatureSelectorCard extends StatelessWidget {
   const TemperatureSelectorCard({
     required this.temperatureCelsius,
@@ -14,7 +16,7 @@ class TemperatureSelectorCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(AppSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -22,7 +24,7 @@ class TemperatureSelectorCard extends StatelessWidget {
               'Trail temperature',
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.sm),
             Row(
               children: [
                 const Icon(Icons.thermostat, size: 30),
