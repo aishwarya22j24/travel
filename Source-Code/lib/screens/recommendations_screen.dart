@@ -1,18 +1,34 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/temperature_band.dart';
 import '../services/packing_recommendation_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/packing_item_tile.dart';
 
 class RecommendationsScreen extends StatelessWidget {
-  const RecommendationsScreen({required this.temperatureCelsius, super.key});
+  const RecommendationsScreen({required this.temperatureBand, super.key});
 
-  final double temperatureCelsius;
+  final TemperatureBand? temperatureBand;
 
   @override
   Widget build(BuildContext context) {
+    final band = temperatureBand;
+    if (band == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Recommendations')),
+        body: const Center(
+          child: Text('Choose a temperature range before continuing.'),
+        ),
+      );
+    }
+
+    final temperatureCelsius = band.representativeTemperatureCelsius;
     final recommendations = const PackingRecommendationService()
         .recommendationsFor(temperatureCelsius);
+    final temperatureLabel =
+        temperatureCelsius == temperatureCelsius.roundToDouble()
+        ? '${temperatureCelsius.round()}°C'
+        : '$temperatureCelsius°C';
 
     return Scaffold(
       appBar: AppBar(title: const Text('Recommendations')),
@@ -28,9 +44,13 @@ class RecommendationsScreen extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
-                'Clothing suggestions for a trail temperature of '
-                '${temperatureCelsius.round()}°C.',
+                'Selected range: ${band.label}.',
                 style: Theme.of(context).textTheme.bodyLarge,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Recommendations use a typical temperature of '
+                '$temperatureLabel.',
               ),
               const SizedBox(height: AppSpacing.lg),
               Text(

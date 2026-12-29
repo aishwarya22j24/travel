@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/temperature_band.dart';
 import 'about_screen.dart';
 import 'home_screen.dart';
 import 'my_packing_list_screen.dart';
@@ -15,10 +16,17 @@ class MainNavigationScreen extends StatefulWidget {
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _selectedIndex = 0;
-  double _temperatureCelsius = 4;
+  TemperatureBand? _selectedBand;
 
   void _selectDestination(int index) {
-    setState(() => _selectedIndex = index);
+    setState(() {
+      _selectedIndex = index == 2 && _selectedBand == null ? 1 : index;
+    });
+  }
+
+  void _continueToRecommendations() {
+    if (_selectedBand == null) return;
+    _selectDestination(2);
   }
 
   @override
@@ -32,12 +40,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             onOpenPackingList: () => _selectDestination(3),
           ),
           TemperatureSelectionScreen(
-            temperatureCelsius: _temperatureCelsius,
-            onTemperatureChanged: (value) {
-              setState(() => _temperatureCelsius = value);
+            selectedBand: _selectedBand,
+            onBandSelected: (band) {
+              setState(() => _selectedBand = band);
             },
+            onContinue: _continueToRecommendations,
           ),
-          RecommendationsScreen(temperatureCelsius: _temperatureCelsius),
+          RecommendationsScreen(temperatureBand: _selectedBand),
           MyPackingListScreen(onStartPacking: () => _selectDestination(1)),
           const AboutScreen(),
         ],

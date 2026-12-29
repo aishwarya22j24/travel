@@ -28,6 +28,12 @@ void main() {
         reason: '$temperature°C must belong to exactly one band.',
       );
       expect(matches.single.id, expectedBandId);
+      expect(
+        matches.single.contains(
+          matches.single.representativeTemperatureCelsius,
+        ),
+        isTrue,
+      );
     }
   });
 }

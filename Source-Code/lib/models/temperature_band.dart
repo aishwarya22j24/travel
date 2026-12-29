@@ -3,6 +3,7 @@ class TemperatureBand {
     required this.id,
     required this.label,
     required this.description,
+    required this.representativeTemperatureCelsius,
     this.minimumTemperatureCelsius,
     this.minimumInclusive = true,
     this.maximumTemperatureCelsius,
@@ -11,11 +12,26 @@ class TemperatureBand {
          minimumTemperatureCelsius == null ||
              maximumTemperatureCelsius == null ||
              minimumTemperatureCelsius <= maximumTemperatureCelsius,
+       ),
+       assert(
+         minimumTemperatureCelsius == null ||
+             (minimumInclusive
+                 ? representativeTemperatureCelsius >= minimumTemperatureCelsius
+                 : representativeTemperatureCelsius >
+                       minimumTemperatureCelsius),
+       ),
+       assert(
+         maximumTemperatureCelsius == null ||
+             (maximumInclusive
+                 ? representativeTemperatureCelsius <= maximumTemperatureCelsius
+                 : representativeTemperatureCelsius <
+                       maximumTemperatureCelsius),
        );
 
   final String id;
   final String label;
   final String description;
+  final double representativeTemperatureCelsius;
   final double? minimumTemperatureCelsius;
   final bool minimumInclusive;
   final double? maximumTemperatureCelsius;

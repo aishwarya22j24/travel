@@ -44,6 +44,9 @@ lib/
 Screens use services to retrieve domain data, services operate on models and data,
 and reusable widgets render the results. This keeps UI, recommendation rules, and
 the initial offline data source separate as the app grows.
+Temperature selection uses the explicit band boundaries; Continue stays disabled
+until a band is selected, and recommendations use that band's representative
+temperature.
 
 ## Starting a new project here
 

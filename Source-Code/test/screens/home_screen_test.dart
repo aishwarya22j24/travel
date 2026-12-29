@@ -14,15 +14,39 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: MainNavigationScreen()));
 
     expect(find.text('Altitude Pack'), findsOneWidget);
+
     await tester.tap(find.text('Start Packing'));
     await tester.pumpAndSettle();
     expect(find.byType(TemperatureSelectionScreen), findsOneWidget);
-    expect(find.text('4°C'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue'))
+          .onPressed,
+      isNull,
+    );
 
     await tester.tap(find.byKey(const ValueKey('navigation-recommendations')));
     await tester.pumpAndSettle();
+    expect(find.byType(TemperatureSelectionScreen), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('temperature-band-5_to_15_c')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue'))
+          .onPressed,
+      isNotNull,
+    );
+
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
     expect(find.byType(RecommendationsScreen), findsOneWidget);
-    expect(find.textContaining('4°C'), findsOneWidget);
+    expect(find.textContaining('Selected range: 5-15°C'), findsOneWidget);
+    expect(find.textContaining('typical temperature of 10°C'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('navigation-temperature')));
+    await tester.pumpAndSettle();
+    expect(find.text('5-15°C'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('navigation-my-list')));
     await tester.pumpAndSettle();

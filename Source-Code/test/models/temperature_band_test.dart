@@ -7,6 +7,7 @@ void main() {
     id: 'cool',
     label: 'Cool',
     description: 'Bring insulating layers.',
+    representativeTemperatureCelsius: 5,
     minimumTemperatureCelsius: 0,
     maximumTemperatureCelsius: 10,
   );
@@ -24,6 +25,7 @@ void main() {
       id: 'cold',
       label: 'Cold',
       description: 'Pack warm layers.',
+      representativeTemperatureCelsius: -5,
       maximumTemperatureCelsius: 0,
     );
 
