@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'screens/home_screen.dart';
+import 'screens/splash_screen.dart';
 import 'theme/app_theme.dart';
 
 class AltitudePackApp extends StatelessWidget {
@@ -11,7 +11,7 @@ class AltitudePackApp extends StatelessWidget {
     return MaterialApp(
       title: 'Altitude Pack',
       theme: AppTheme.light,
-      home: const HomeScreen(),
+      home: const SplashScreen(),
     );
   }
 }
