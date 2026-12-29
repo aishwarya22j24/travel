@@ -5,10 +5,36 @@ The Flutter application lives here. All `flutter` commands run from this folder.
 ```powershell
 cd Source-Code
 flutter pub get
-flutter run -d chrome --web-port=8080
+flutter build web
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tool\serve_web.ps1
 flutter run            # Android device / emulator
 flutter build apk --release
 ```
+
+Open [http://127.0.0.1:8080](http://127.0.0.1:8080) after starting the local
+PowerShell server. It serves the web build only on this computer. Stop it with
+Ctrl+C; after changing app code, run `flutter build web` again before restarting it.
+The execution-policy option applies only to that PowerShell process.
+For hot-reload development on a machine where Flutter can manage its build files,
+use `flutter run -d web-server --web-hostname 127.0.0.1 --web-port 8080`.
+
+## Application structure
+
+```text
+lib/
+  app.dart             App root and top-level MaterialApp configuration
+  main.dart            Application entry point
+  data/                Built-in packing recommendation data
+  models/              Domain models, such as PackingItem
+  screens/             Full-page UI, starting with the temperature-based home screen
+  services/            Recommendation logic, separate from presentation
+  theme/               Shared colors and Material theme
+  widgets/             Reusable UI components shared by screens
+```
+
+Screens use services to retrieve domain data, services operate on models and data,
+and reusable widgets render the results. This keeps UI, recommendation rules, and
+the initial offline data source separate as the app grows.
 
 ## Starting a new project here
 
