@@ -1,11 +1,10 @@
 param(
     [ValidateRange(1, 65535)]
-    [int]$Port = 8080
+    [int]$Port = 8080,
+    [string]$WebRoot = (Join-Path $PSScriptRoot '..\build\web')
 )
 
-$webRoot = [System.IO.Path]::GetFullPath(
-    (Join-Path $PSScriptRoot '..\build\web')
-)
+$webRoot = [System.IO.Path]::GetFullPath($WebRoot)
 
 if (-not (Test-Path -LiteralPath (Join-Path $webRoot 'index.html'))) {
     throw 'Web build not found. Run "flutter build web" from Source-Code first.'

@@ -19,6 +19,14 @@ The execution-policy option applies only to that PowerShell process.
 For hot-reload development on a machine where Flutter can manage its build files,
 use `flutter run -d web-server --web-hostname 127.0.0.1 --web-port 8080`.
 
+If the workspace blocks updates to `build\web`, use a fresh temporary output path:
+
+```powershell
+$webOutput = Join-Path $env:TEMP ("altitude-pack-web-" + [guid]::NewGuid().ToString("N"))
+flutter build web --output $webOutput
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tool\serve_web.ps1 -WebRoot $webOutput
+```
+
 ## Application structure
 
 ```text
