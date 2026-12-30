@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:altitude_pack/models/packing_category.dart';
 import 'package:altitude_pack/models/packing_checklist_item.dart';
@@ -8,12 +9,18 @@ import 'package:altitude_pack/screens/main_navigation_screen.dart';
 import 'package:altitude_pack/screens/my_packing_list_screen.dart';
 import 'package:altitude_pack/screens/recommendations_screen.dart';
 import 'package:altitude_pack/screens/temperature_selection_screen.dart';
+import 'package:altitude_pack/services/app_persistence_service.dart';
 
 void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
   testWidgets('home actions and navigation bar reach every screen', (
     tester,
   ) async {
     await tester.pumpWidget(const MaterialApp(home: MainNavigationScreen()));
+    await tester.pumpAndSettle();
 
     expect(find.text('Altitude Pack'), findsOneWidget);
 
@@ -151,6 +158,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(const MaterialApp(home: MainNavigationScreen()));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Start Packing'));
     await tester.pumpAndSettle();
@@ -491,5 +499,59 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Your list is ready to start'), findsOneWidget);
     expect(find.text('Trail socks'), findsNothing);
+  });
+
+  testWidgets('restores and saves temperature and checklist state', (
+    tester,
+  ) async {
+    const savedItem = PackingChecklistItem(
+      name: 'Insulated gloves',
+      description: 'Keeps hands warm.',
+      category: PackingCategory.accessories,
+      isCustom: true,
+      isChecked: true,
+    );
+    final persistence = AppPersistenceService();
+    await persistence.save(
+      const PersistedAppState(
+        temperatureBandId: '5_to_15_c',
+        checklistItems: [savedItem],
+      ),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(home: MainNavigationScreen(persistence: persistence)),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('navigation-temperature')));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.radio_button_checked), findsOneWidget);
+
+    final temperatureScroll = find.descendant(
+      of: find.byType(TemperatureSelectionScreen),
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('temperature-band-0_to_5_c')),
+      200,
+      scrollable: temperatureScroll.first,
+    );
+    await tester.drag(temperatureScroll.first, const Offset(0, -250));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('temperature-band-0_to_5_c')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('navigation-my-list')));
+    await tester.pumpAndSettle();
+    expect(find.text('Insulated gloves'), findsOneWidget);
+    expect(find.text('1 of 1 items packed'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey('checklist-item-Insulated gloves')),
+    );
+    await tester.pumpAndSettle();
+    final restored = await persistence.load();
+    expect(restored.temperatureBandId, '0_to_5_c');
+    expect(restored.checklistItems.single.isChecked, isFalse);
   });
 }

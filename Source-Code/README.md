@@ -59,9 +59,10 @@ or unpacked status. Empty names and missing categories are rejected; names that
 match an existing item case-insensitively and after whitespace normalization are
 not added. Regenerating replaces generated suggestions but keeps added or edited
 custom items and matching checked state. Remove individual items and restore
-them with the snackbar's Undo action. Reset requires confirmation. Checklist
-data remains in memory while the app is open and is cleared when the app
-restarts.
+them with the snackbar's Undo action. Reset requires confirmation. The selected
+temperature range and complete checklist, including custom edits and packed
+status, are saved locally as JSON with `shared_preferences` and restored when
+the app opens. Saved data stays on this device.
 
 ## Starting a new project here
 

@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/temperature_bands.dart';
 import '../models/clothing_suggestion.dart';
 import '../models/packing_category.dart';
 import '../models/packing_checklist_item.dart';
 import '../models/temperature_band.dart';
+import '../services/app_persistence_service.dart';
 import 'about_screen.dart';
 import 'home_screen.dart';
 import 'my_packing_list_screen.dart';
@@ -11,7 +13,9 @@ import 'recommendations_screen.dart';
 import 'temperature_selection_screen.dart';
 
 class MainNavigationScreen extends StatefulWidget {
-  const MainNavigationScreen({super.key});
+  const MainNavigationScreen({super.key, this.persistence});
+
+  final AppPersistenceService? persistence;
 
   @override
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
@@ -21,6 +25,68 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _selectedIndex = 0;
   TemperatureBand? _selectedBand;
   List<PackingChecklistItem> _checklistItems = [];
+  late final AppPersistenceService _persistence =
+      widget.persistence ?? AppPersistenceService();
+  Future<void> _pendingSave = Future<void>.value();
+  bool _isLoading = true;
+  Object? _loadError;
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreState();
+  }
+
+  Future<void> _restoreState() async {
+    try {
+      final savedState = await _persistence.load();
+      final temperatureBandId = savedState.temperatureBandId;
+      final restoredBand = temperatureBandId == null
+          ? null
+          : defaultTemperatureBands.firstWhere(
+              (band) => band.id == temperatureBandId,
+              orElse: () => throw FormatException(
+                'Unknown temperature band: $temperatureBandId',
+              ),
+            );
+      if (!mounted) return;
+      setState(() {
+        _selectedBand = restoredBand;
+        _checklistItems = savedState.checklistItems;
+        _isLoading = false;
+        _loadError = null;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _loadError = error;
+      });
+    }
+  }
+
+  void _retryRestore() {
+    setState(() {
+      _isLoading = true;
+      _loadError = null;
+    });
+    _restoreState();
+  }
+
+  void _saveState() {
+    final savedState = PersistedAppState(
+      temperatureBandId: _selectedBand?.id,
+      checklistItems: List.unmodifiable(_checklistItems),
+    );
+    _pendingSave = _pendingSave
+        .then((_) => _persistence.save(savedState))
+        .catchError((Object error) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not save packing data: $error')),
+          );
+        });
+  }
 
   String _normalizedName(String name) {
     return name.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
@@ -66,6 +132,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     setState(() {
       _checklistItems = [...customItems, ...generatedItems];
     });
+    _saveState();
   }
 
   bool _addCustomItem(String name, PackingCategory category) {
@@ -89,6 +156,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         ),
       ];
     });
+    _saveState();
     return true;
   }
 
@@ -122,6 +190,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           isCustom: true,
         );
     });
+    _saveState();
     return true;
   }
 
@@ -133,6 +202,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     if (itemIndex == -1) return null;
 
     setState(() => _checklistItems.removeAt(itemIndex));
+    _saveState();
     return itemIndex;
   }
 
@@ -150,6 +220,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           : originalIndex;
       _checklistItems.insert(insertionIndex, item);
     });
+    _saveState();
     return true;
   }
 
@@ -161,14 +232,40 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         return item.copyWith(isChecked: !item.isChecked);
       }).toList();
     });
+    _saveState();
   }
 
   void _resetChecklist() {
     setState(() => _checklistItems = []);
+    _saveState();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (_loadError != null) {
+      return Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Saved packing data could not be loaded.'),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: _retryRestore,
+                  child: const Text('Try again'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       body: IndexedStack(
         index: _selectedIndex,
@@ -181,6 +278,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             selectedBand: _selectedBand,
             onBandSelected: (band) {
               setState(() => _selectedBand = band);
+              _saveState();
             },
             onContinue: _continueToRecommendations,
           ),
