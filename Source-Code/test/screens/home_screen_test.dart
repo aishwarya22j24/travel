@@ -82,37 +82,57 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Light moisture-wicking shirt'), findsOneWidget);
 
+    final categoryField = find.byType(DropdownButtonFormField<PackingCategory>);
+    await tester.tap(
+      find.byKey(
+        const ValueKey('edit-checklist-item-Light moisture-wicking shirt'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Edit clothing item'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('packing-item-name')),
+      'Quick-dry shirt',
+    );
+    await tester.tap(categoryField);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Accessories').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('submit-packing-item-dialog')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('checklist-item-Light moisture-wicking shirt')),
+      findsNothing,
+    );
+
     await tester.tap(find.byKey(const ValueKey('add-custom-checklist-item')));
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const ValueKey('submit-custom-checklist-item')),
-    );
+    await tester.tap(find.byKey(const ValueKey('submit-packing-item-dialog')));
     await tester.pumpAndSettle();
     expect(find.text('Enter an item name'), findsOneWidget);
     expect(find.text('Choose a category'), findsOneWidget);
 
     await tester.enterText(
-      find.byKey(const ValueKey('custom-item-name')),
+      find.byKey(const ValueKey('packing-item-name')),
       '   ',
     );
-    await tester.tap(
-      find.byKey(const ValueKey('submit-custom-checklist-item')),
-    );
+    await tester.tap(find.byKey(const ValueKey('submit-packing-item-dialog')));
     await tester.pumpAndSettle();
     expect(find.text('Enter an item name'), findsOneWidget);
 
     await tester.enterText(
-      find.byKey(const ValueKey('custom-item-name')),
+      find.byKey(const ValueKey('packing-item-name')),
       'Camera',
     );
     expect(
       tester
-          .widget<TextFormField>(find.byKey(const ValueKey('custom-item-name')))
+          .widget<TextFormField>(
+            find.byKey(const ValueKey('packing-item-name')),
+          )
           .controller!
           .text,
       'Camera',
     );
-    final categoryField = find.byType(DropdownButtonFormField<PackingCategory>);
     await tester.tap(categoryField);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Footwear').last);
@@ -123,14 +143,14 @@ void main() {
     );
     expect(
       tester
-          .widget<TextFormField>(find.byKey(const ValueKey('custom-item-name')))
+          .widget<TextFormField>(
+            find.byKey(const ValueKey('packing-item-name')),
+          )
           .controller!
           .text,
       'Camera',
     );
-    await tester.tap(
-      find.byKey(const ValueKey('submit-custom-checklist-item')),
-    );
+    await tester.tap(find.byKey(const ValueKey('submit-packing-item-dialog')));
     await tester.pumpAndSettle();
     final listScroll = find.descendant(
       of: find.byType(MyPackingListScreen),
@@ -144,7 +164,7 @@ void main() {
     expect(find.text('Enter an item name'), findsNothing);
     expect(find.text('Choose a category'), findsNothing);
     expect(
-      find.byKey(const ValueKey('submit-custom-checklist-item')),
+      find.byKey(const ValueKey('submit-packing-item-dialog')),
       findsNothing,
     );
     expect(find.text('Camera'), findsOneWidget);
@@ -156,16 +176,14 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('add-custom-checklist-item')));
     await tester.pumpAndSettle();
     await tester.enterText(
-      find.byKey(const ValueKey('custom-item-name')),
+      find.byKey(const ValueKey('packing-item-name')),
       '  cAMERA ',
     );
     await tester.tap(categoryField);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Accessories').last);
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const ValueKey('submit-custom-checklist-item')),
-    );
+    await tester.tap(find.byKey(const ValueKey('submit-packing-item-dialog')));
     await tester.pumpAndSettle();
     expect(
       find.text('An item with that name is already added.'),
@@ -196,6 +214,60 @@ void main() {
     await tester.tap(cameraItem);
     await tester.pump();
     expect(tester.widget<CheckboxListTile>(cameraItem).value, isTrue);
+
+    await tester.tap(find.byKey(const ValueKey('edit-checklist-item-Camera')));
+    await tester.pumpAndSettle();
+    expect(find.text('Edit clothing item'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextFormField>(
+            find.byKey(const ValueKey('packing-item-name')),
+          )
+          .controller!
+          .text,
+      'Camera',
+    );
+    expect(
+      tester.state<FormFieldState<PackingCategory>>(categoryField).value,
+      PackingCategory.footwear,
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('packing-item-name')),
+      'Trail socks',
+    );
+    await tester.tap(categoryField);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Base Layers').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('submit-packing-item-dialog')));
+    await tester.pumpAndSettle();
+    await tester.drag(listScroll.first, const Offset(0, 1000));
+    await tester.pumpAndSettle();
+    final trailSocksItem = find.byKey(
+      const ValueKey('checklist-item-Trail socks'),
+    );
+    expect(find.text('Trail socks'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('checklist-category-base_layers')),
+      findsOneWidget,
+    );
+    expect(tester.widget<CheckboxListTile>(trailSocksItem).value, isTrue);
+
+    await tester.tap(
+      find.byKey(const ValueKey('edit-checklist-item-Trail socks')),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('packing-item-name')),
+      'Quick-dry shirt',
+    );
+    await tester.tap(find.byKey(const ValueKey('submit-packing-item-dialog')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('An item with that name is already added.'),
+      findsOneWidget,
+    );
+    expect(find.text('Trail socks'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('navigation-temperature')));
     await tester.pumpAndSettle();
@@ -237,7 +309,7 @@ void main() {
       var attempt = 0;
       attempt < 6 &&
           find
-              .byKey(const ValueKey('checklist-item-Camera'))
+              .byKey(const ValueKey('checklist-item-Trail socks'))
               .evaluate()
               .isEmpty;
       attempt++
@@ -245,11 +317,26 @@ void main() {
       await tester.drag(listScroll.first, const Offset(0, -300));
       await tester.pumpAndSettle();
     }
-    expect(find.text('Camera'), findsOneWidget);
+    for (
+      var attempt = 0;
+      attempt < 6 &&
+          find
+              .byKey(const ValueKey('checklist-item-Quick-dry shirt'))
+              .evaluate()
+              .isEmpty;
+      attempt++
+    ) {
+      await tester.drag(listScroll.first, const Offset(0, -300));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Quick-dry shirt'), findsOneWidget);
+    await tester.drag(listScroll.first, const Offset(0, 1000));
+    await tester.pumpAndSettle();
+    expect(find.text('Trail socks'), findsOneWidget);
     expect(
       tester
           .widget<CheckboxListTile>(
-            find.byKey(const ValueKey('checklist-item-Camera')),
+            find.byKey(const ValueKey('checklist-item-Trail socks')),
           )
           .value,
       isTrue,
@@ -259,13 +346,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('cancel-checklist-reset')));
     await tester.pumpAndSettle();
-    expect(find.text('Camera'), findsOneWidget);
+    expect(find.text('Trail socks'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('reset-checklist')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('confirm-checklist-reset')));
     await tester.pumpAndSettle();
     expect(find.text('Your list is ready to start'), findsOneWidget);
-    expect(find.text('Camera'), findsNothing);
+    expect(find.text('Trail socks'), findsNothing);
   });
 }

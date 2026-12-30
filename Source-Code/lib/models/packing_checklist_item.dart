@@ -11,15 +11,20 @@ class PackingChecklistItem {
 
   final String name;
   final String description;
-  final PackingCategory? category;
+  final PackingCategory category;
   final bool isCustom;
   final bool isChecked;
 
-  PackingChecklistItem copyWith({bool? isCustom, bool? isChecked}) {
+  PackingChecklistItem copyWith({
+    String? name,
+    PackingCategory? category,
+    bool? isCustom,
+    bool? isChecked,
+  }) {
     return PackingChecklistItem(
-      name: name,
+      name: name ?? this.name,
       description: description,
-      category: category,
+      category: category ?? this.category,
       isCustom: isCustom ?? this.isCustom,
       isChecked: isChecked ?? this.isChecked,
     );

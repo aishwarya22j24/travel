@@ -9,6 +9,7 @@ class MyPackingListScreen extends StatelessWidget {
     required this.items,
     required this.onStartPacking,
     required this.onAddCustomItem,
+    required this.onEditItem,
     required this.onToggleItem,
     required this.onReset,
     super.key,
@@ -17,23 +18,55 @@ class MyPackingListScreen extends StatelessWidget {
   final List<PackingChecklistItem> items;
   final VoidCallback onStartPacking;
   final bool Function(String name, PackingCategory category) onAddCustomItem;
+  final bool Function(
+    String originalName,
+    String name,
+    PackingCategory category,
+  )
+  onEditItem;
   final ValueChanged<String> onToggleItem;
   final VoidCallback onReset;
 
   Future<void> _promptForCustomItem(BuildContext context) async {
-    final item = await showDialog<_CustomChecklistItem>(
+    final item = await showDialog<_ChecklistItemDetails>(
       context: context,
-      builder: (context) => const _CustomChecklistItemDialog(),
+      builder: (context) => const _ChecklistItemDialog(
+        title: 'Add a custom item',
+        submitLabel: 'Add item',
+        initialName: '',
+      ),
     );
 
     if (item == null || !context.mounted) return;
     if (!onAddCustomItem(item.name, item.category)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('An item with that name is already added.'),
-        ),
-      );
+      _showDuplicateMessage(context);
     }
+  }
+
+  Future<void> _promptToEditItem(
+    BuildContext context,
+    PackingChecklistItem item,
+  ) async {
+    final updatedItem = await showDialog<_ChecklistItemDetails>(
+      context: context,
+      builder: (context) => _ChecklistItemDialog(
+        title: 'Edit clothing item',
+        submitLabel: 'Save changes',
+        initialName: item.name,
+        initialCategory: item.category,
+      ),
+    );
+
+    if (updatedItem == null || !context.mounted) return;
+    if (!onEditItem(item.name, updatedItem.name, updatedItem.category)) {
+      _showDuplicateMessage(context);
+    }
+  }
+
+  void _showDuplicateMessage(BuildContext context) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('An item with that name is already added.')),
+    );
   }
 
   Future<void> _confirmReset(BuildContext context) async {
@@ -62,14 +95,20 @@ class MyPackingListScreen extends StatelessWidget {
     if (shouldReset == true) onReset();
   }
 
-  Widget _checklistTile(PackingChecklistItem item) {
+  Widget _checklistTile(BuildContext context, PackingChecklistItem item) {
     return CheckboxListTile(
       key: ValueKey('checklist-item-${item.name}'),
       value: item.isChecked,
       onChanged: (_) => onToggleItem(item.name),
       title: Text(item.name),
-      subtitle: Text(item.isCustom ? 'Custom item' : item.description),
+      subtitle: Text(item.description),
       controlAffinity: ListTileControlAffinity.leading,
+      secondary: IconButton(
+        key: ValueKey('edit-checklist-item-${item.name}'),
+        tooltip: 'Edit item',
+        onPressed: () => _promptToEditItem(context, item),
+        icon: const Icon(Icons.edit_outlined),
+      ),
     );
   }
 
@@ -164,7 +203,7 @@ class MyPackingListScreen extends StatelessWidget {
                               for (final item in items.where(
                                 (item) => item.category == category,
                               ))
-                                _checklistTile(item),
+                                _checklistTile(context, item),
                             ],
                         ],
                       ),
@@ -177,26 +216,40 @@ class MyPackingListScreen extends StatelessWidget {
   }
 }
 
-class _CustomChecklistItemDialog extends StatefulWidget {
-  const _CustomChecklistItemDialog();
+class _ChecklistItemDialog extends StatefulWidget {
+  const _ChecklistItemDialog({
+    required this.title,
+    required this.submitLabel,
+    required this.initialName,
+    this.initialCategory,
+  });
+
+  final String title;
+  final String submitLabel;
+  final String initialName;
+  final PackingCategory? initialCategory;
 
   @override
-  State<_CustomChecklistItemDialog> createState() =>
-      _CustomChecklistItemDialogState();
+  State<_ChecklistItemDialog> createState() => _ChecklistItemDialogState();
 }
 
-class _CustomChecklistItemDialogState
-    extends State<_CustomChecklistItemDialog> {
+class _ChecklistItemDialogState extends State<_ChecklistItemDialog> {
   final _formKey = GlobalKey<FormState>();
   final _categoryFieldKey = GlobalKey<FormFieldState<PackingCategory>>();
-  final _controller = TextEditingController();
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialName);
+  }
 
   void _submit(BuildContext context) {
     if (!_formKey.currentState!.validate()) return;
     final category = _categoryFieldKey.currentState!.value;
     if (category == null) return;
     Navigator.of(context)
-        .pop(_CustomChecklistItem(_controller.text.trim(), category));
+        .pop(_ChecklistItemDetails(_controller.text.trim(), category));
   }
 
   @override
@@ -208,14 +261,14 @@ class _CustomChecklistItemDialogState
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Add a custom item'),
+      title: Text(widget.title),
       content: Form(
         key: _formKey,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextFormField(
-              key: const ValueKey('custom-item-name'),
+              key: const ValueKey('packing-item-name'),
               controller: _controller,
               autofocus: true,
               textInputAction: TextInputAction.done,
@@ -228,7 +281,7 @@ class _CustomChecklistItemDialogState
             const SizedBox(height: AppSpacing.md),
             DropdownButtonFormField<PackingCategory>(
               key: _categoryFieldKey,
-              initialValue: null,
+              initialValue: widget.initialCategory,
               decoration: const InputDecoration(labelText: 'Category'),
               items: [
                 for (final category in PackingCategory.values)
@@ -246,21 +299,22 @@ class _CustomChecklistItemDialogState
       ),
       actions: [
         TextButton(
+          key: const ValueKey('cancel-packing-item-dialog'),
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
         FilledButton(
-          key: const ValueKey('submit-custom-checklist-item'),
+          key: const ValueKey('submit-packing-item-dialog'),
           onPressed: () => _submit(context),
-          child: const Text('Add item'),
+          child: Text(widget.submitLabel),
         ),
       ],
     );
   }
 }
 
-class _CustomChecklistItem {
-  const _CustomChecklistItem(this.name, this.category);
+class _ChecklistItemDetails {
+  const _ChecklistItemDetails(this.name, this.category);
 
   final String name;
   final PackingCategory category;
