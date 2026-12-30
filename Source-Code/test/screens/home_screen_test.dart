@@ -98,16 +98,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Camera'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('checklist-item-Camera')));
-    await tester.pumpAndSettle();
-    expect(
-      tester
-          .widget<CheckboxListTile>(
-            find.byKey(const ValueKey('checklist-item-Camera')),
-          )
-          .value,
-      isTrue,
-    );
+    final cameraItem = find.byKey(const ValueKey('checklist-item-Camera'));
+    String packedCount() =>
+        tester.widget<Text>(find.textContaining('items packed')).data!;
+    final initialPackedCount = packedCount();
+    expect(initialPackedCount, startsWith('0 of '));
+
+    await tester.tap(cameraItem);
+    await tester.pump();
+    expect(tester.widget<CheckboxListTile>(cameraItem).value, isTrue);
+    expect(packedCount(), initialPackedCount.replaceFirst('0 of', '1 of'));
+
+    await tester.tap(cameraItem);
+    await tester.pump();
+    expect(tester.widget<CheckboxListTile>(cameraItem).value, isFalse);
+    expect(packedCount(), initialPackedCount);
+
+    await tester.tap(cameraItem);
+    await tester.pump();
+    expect(tester.widget<CheckboxListTile>(cameraItem).value, isTrue);
 
     await tester.tap(find.byKey(const ValueKey('navigation-temperature')));
     await tester.pumpAndSettle();
