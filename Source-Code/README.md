@@ -54,13 +54,14 @@ Recommendation cards expand to explain the purpose of each clothing category.
 Generate a checklist from recommendations, add custom clothing by name and
 category, edit item names and categories, check off packed items, and track
 progress with packed/total counts, a percentage, and a progress bar. An empty
-checklist displays zero progress. Empty names and missing categories are
-rejected; names that match an existing item
-case-insensitively and after whitespace normalization are not added. Regenerating
-replaces generated suggestions but keeps added or edited custom items and
-matching checked state. Remove individual items and restore them with the
-snackbar's Undo action. Reset requires confirmation. Checklist data remains in
-memory while the app is open and is cleared when the app restarts.
+checklist displays zero progress. Search items by name and filter by all, packed,
+or unpacked status. Empty names and missing categories are rejected; names that
+match an existing item case-insensitively and after whitespace normalization are
+not added. Regenerating replaces generated suggestions but keeps added or edited
+custom items and matching checked state. Remove individual items and restore
+them with the snackbar's Undo action. Reset requires confirmation. Checklist
+data remains in memory while the app is open and is cleared when the app
+restarts.
 
 ## Starting a new project here
 

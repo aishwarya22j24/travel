@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:altitude_pack/models/packing_category.dart';
+import 'package:altitude_pack/models/packing_checklist_item.dart';
 import 'package:altitude_pack/screens/about_screen.dart';
 import 'package:altitude_pack/screens/main_navigation_screen.dart';
 import 'package:altitude_pack/screens/my_packing_list_screen.dart';
@@ -72,6 +73,78 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('navigation-home')));
     await tester.pumpAndSettle();
     expect(find.text('Start Packing'), findsOneWidget);
+  });
+
+  testWidgets('search and filters narrow the packing checklist', (
+    tester,
+  ) async {
+    final items = [
+      const PackingChecklistItem(
+        name: 'Thermal base layer',
+        description: 'Keeps you warm.',
+        category: PackingCategory.baseLayers,
+        isCustom: false,
+        isChecked: true,
+      ),
+      const PackingChecklistItem(
+        name: 'Rain shell',
+        description: 'Blocks wind and rain.',
+        category: PackingCategory.outerLayers,
+        isCustom: false,
+      ),
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MyPackingListScreen(
+          items: items,
+          onStartPacking: () {},
+          onAddCustomItem: (_, _) => true,
+          onEditItem: (_, _, _) => true,
+          onRemoveItem: (_) => null,
+          onRestoreItem: (_, _) => true,
+          onToggleItem: (_) {},
+          onReset: () {},
+        ),
+      ),
+    );
+
+    expect(find.text('1 of 2 items packed'), findsOneWidget);
+    expect(find.text('50%'), findsOneWidget);
+    expect(find.text('Thermal base layer'), findsOneWidget);
+    expect(find.text('Rain shell'), findsOneWidget);
+
+    await tester.tap(find.text('Packed'));
+    await tester.pumpAndSettle();
+    expect(find.text('Thermal base layer'), findsOneWidget);
+    expect(find.text('Rain shell'), findsNothing);
+    expect(find.text('1 of 2 items packed'), findsOneWidget);
+
+    await tester.tap(find.text('Unpacked'));
+    await tester.pumpAndSettle();
+    expect(find.text('Thermal base layer'), findsNothing);
+    expect(find.text('Rain shell'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('packing-item-search')),
+      'shell',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Rain shell'), findsOneWidget);
+    expect(find.text('Thermal base layer'), findsNothing);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('packing-item-search')),
+      'no match',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No items match your search or filter.'), findsOneWidget);
+    expect(find.text('1 of 2 items packed'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('clear-packing-filters')));
+    await tester.pumpAndSettle();
+    expect(find.text('Thermal base layer'), findsOneWidget);
+    expect(find.text('Rain shell'), findsOneWidget);
   });
 
   testWidgets('generating a checklist keeps custom items until reset', (
@@ -162,25 +235,25 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('submit-packing-item-dialog')));
     await tester.pumpAndSettle();
-    final listScroll = find.descendant(
-      of: find.byType(MyPackingListScreen),
-      matching: find.byType(Scrollable),
+    await tester.enterText(
+      find.byKey(const ValueKey('packing-item-search')),
+      'Camera',
     );
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('checklist-item-Camera')),
-      250,
-      scrollable: listScroll.first,
-    );
+    await tester.pumpAndSettle();
     expect(find.text('Enter an item name'), findsNothing);
     expect(find.text('Choose a category'), findsNothing);
     expect(
       find.byKey(const ValueKey('submit-packing-item-dialog')),
       findsNothing,
     );
-    expect(find.text('Camera'), findsOneWidget);
+    expect(find.byKey(const ValueKey('checklist-item-Camera')), findsOneWidget);
     expect(
       find.byKey(const ValueKey('checklist-category-footwear')),
       findsOneWidget,
+    );
+    final listScroll = find.descendant(
+      of: find.byType(MyPackingListScreen),
+      matching: find.byType(Scrollable),
     );
 
     await tester.tap(find.byKey(const ValueKey('add-custom-checklist-item')));
@@ -264,6 +337,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('submit-packing-item-dialog')));
     await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('packing-item-search')),
+      '',
+    );
+    await tester.pumpAndSettle();
     await tester.drag(listScroll.first, const Offset(0, 1000));
     await tester.pumpAndSettle();
     final trailSocksItem = find.byKey(
@@ -324,38 +402,28 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('navigation-my-list')));
     await tester.pumpAndSettle();
-    await tester.drag(listScroll.first, const Offset(0, 1000));
+    final searchField = find.byKey(const ValueKey('packing-item-search'));
+    await tester.enterText(searchField, 'Heavyweight thermal base layers');
     await tester.pumpAndSettle();
-    expect(find.text('Heavyweight thermal base layers'), findsOneWidget);
+    expect(
+      find.byKey(
+        const ValueKey('checklist-item-Heavyweight thermal base layers'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Light moisture-wicking shirt'), findsNothing);
-    for (
-      var attempt = 0;
-      attempt < 6 &&
-          find
-              .byKey(const ValueKey('checklist-item-Trail socks'))
-              .evaluate()
-              .isEmpty;
-      attempt++
-    ) {
-      await tester.drag(listScroll.first, const Offset(0, -300));
-      await tester.pumpAndSettle();
-    }
-    for (
-      var attempt = 0;
-      attempt < 6 &&
-          find
-              .byKey(const ValueKey('checklist-item-Quick-dry shirt'))
-              .evaluate()
-              .isEmpty;
-      attempt++
-    ) {
-      await tester.drag(listScroll.first, const Offset(0, -300));
-      await tester.pumpAndSettle();
-    }
-    expect(find.text('Quick-dry shirt'), findsOneWidget);
-    await tester.drag(listScroll.first, const Offset(0, 1000));
+    await tester.enterText(searchField, 'Quick-dry shirt');
     await tester.pumpAndSettle();
-    expect(find.text('Trail socks'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('checklist-item-Quick-dry shirt')),
+      findsOneWidget,
+    );
+    await tester.enterText(searchField, 'Trail socks');
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('checklist-item-Trail socks')),
+      findsOneWidget,
+    );
     expect(
       tester
           .widget<CheckboxListTile>(
@@ -387,7 +455,10 @@ void main() {
     expect(progressValue(), 0);
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
-    expect(find.text('Trail socks'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('checklist-item-Trail socks')),
+      findsOneWidget,
+    );
     expect(
       tester
           .widget<CheckboxListTile>(
@@ -409,7 +480,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('cancel-checklist-reset')));
     await tester.pumpAndSettle();
-    expect(find.text('Trail socks'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('checklist-item-Trail socks')),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const ValueKey('reset-checklist')));
     await tester.pumpAndSettle();

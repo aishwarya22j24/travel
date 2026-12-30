@@ -258,35 +258,196 @@ class MyPackingListScreen extends StatelessWidget {
                     ),
                   )
                 : Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 640),
-                      child: ListView(
-                        padding: const EdgeInsets.all(AppSpacing.lg),
-                        children: [
-                          for (final category in PackingCategory.values)
-                            if (items.any(
-                              (item) => item.category == category,
-                            )) ...[
-                              const SizedBox(height: AppSpacing.md),
-                              Text(
-                                category.label,
-                                key: ValueKey(
-                                  'checklist-category-${category.id}',
-                                ),
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                              for (final item in items.where(
-                                (item) => item.category == category,
-                              ))
-                                _checklistTile(context, item),
-                            ],
-                        ],
-                      ),
+                    child: _ChecklistItemsBrowser(
+                      items: items,
+                      itemBuilder: (context, item) =>
+                          _checklistTile(context, item),
                     ),
                   ),
           ),
         ],
       ),
+    );
+  }
+}
+
+enum _ChecklistItemFilter { all, packed, unpacked }
+
+class _ChecklistItemsBrowser extends StatefulWidget {
+  const _ChecklistItemsBrowser({
+    required this.items,
+    required this.itemBuilder,
+  });
+
+  final List<PackingChecklistItem> items;
+  final Widget Function(BuildContext context, PackingChecklistItem item)
+  itemBuilder;
+
+  @override
+  State<_ChecklistItemsBrowser> createState() => _ChecklistItemsBrowserState();
+}
+
+class _ChecklistItemsBrowserState extends State<_ChecklistItemsBrowser> {
+  final _searchController = TextEditingController();
+  String _searchQuery = '';
+  _ChecklistItemFilter _filter = _ChecklistItemFilter.all;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<PackingChecklistItem> get _filteredItems {
+    final normalizedQuery = _searchQuery.trim().toLowerCase();
+    return widget.items.where((item) {
+      final matchesQuery =
+          normalizedQuery.isEmpty ||
+          item.name.toLowerCase().contains(normalizedQuery);
+      final matchesFilter =
+          _filter == _ChecklistItemFilter.all ||
+          (_filter == _ChecklistItemFilter.packed && item.isChecked) ||
+          (_filter == _ChecklistItemFilter.unpacked && !item.isChecked);
+      return matchesQuery && matchesFilter;
+    }).toList();
+  }
+
+  void _clearSearchAndFilters() {
+    _searchController.clear();
+    setState(() {
+      _searchQuery = '';
+      _filter = _ChecklistItemFilter.all;
+    });
+  }
+
+  Widget _searchAndFilters(BuildContext context) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.md,
+            AppSpacing.lg,
+            0,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                key: const ValueKey('packing-item-search'),
+                controller: _searchController,
+                onChanged: (value) => setState(() => _searchQuery = value),
+                decoration: InputDecoration(
+                  hintText: 'Search clothing',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _searchQuery.isEmpty
+                      ? null
+                      : IconButton(
+                          key: const ValueKey('clear-packing-item-search'),
+                          tooltip: 'Clear search',
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _searchQuery = '');
+                          },
+                          icon: const Icon(Icons.clear),
+                        ),
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              SegmentedButton<_ChecklistItemFilter>(
+                key: const ValueKey('packing-item-filters'),
+                showSelectedIcon: false,
+                segments: const [
+                  ButtonSegment(
+                    value: _ChecklistItemFilter.all,
+                    label: Text('All'),
+                  ),
+                  ButtonSegment(
+                    value: _ChecklistItemFilter.packed,
+                    label: Text('Packed'),
+                  ),
+                  ButtonSegment(
+                    value: _ChecklistItemFilter.unpacked,
+                    label: Text('Unpacked'),
+                  ),
+                ],
+                selected: {_filter},
+                onSelectionChanged: (selection) {
+                  setState(() => _filter = selection.first);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _noResults(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'No items match your search or filter.',
+              style: Theme.of(context).textTheme.bodyLarge,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            TextButton(
+              key: const ValueKey('clear-packing-filters'),
+              onPressed: _clearSearchAndFilters,
+              child: const Text('Clear search and filters'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final visibleItems = _filteredItems;
+
+    return Column(
+      children: [
+        _searchAndFilters(context),
+        Expanded(
+          child: visibleItems.isEmpty
+              ? _noResults(context)
+              : Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 640),
+                    child: ListView(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      children: [
+                        for (final category in PackingCategory.values)
+                          if (visibleItems.any(
+                            (item) => item.category == category,
+                          )) ...[
+                            const SizedBox(height: AppSpacing.md),
+                            Text(
+                              category.label,
+                              key: ValueKey(
+                                'checklist-category-${category.id}',
+                              ),
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            for (final item in visibleItems.where(
+                              (item) => item.category == category,
+                            ))
+                              widget.itemBuilder(context, item),
+                          ],
+                      ],
+                    ),
+                  ),
+                ),
+        ),
+      ],
     );
   }
 }
