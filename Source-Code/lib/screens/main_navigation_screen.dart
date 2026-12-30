@@ -56,6 +56,18 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         _isLoading = false;
         _loadError = null;
       });
+      if (savedState.recoveredFromInvalidData) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Saved packing data was invalid. A new list was started.',
+              ),
+            ),
+          );
+        });
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() {

@@ -62,7 +62,10 @@ custom items and matching checked state. Remove individual items and restore
 them with the snackbar's Undo action. Reset requires confirmation. The selected
 temperature range and complete checklist, including custom edits and packed
 status, are saved locally as JSON with `shared_preferences` and restored when
-the app opens. Saved data stays on this device.
+the app opens. Missing data starts an empty list; invalid data is cleared with
+a notice. Confirmed checklist resets keep the selected temperature, so its
+offline default recommendations remain available. Saved data stays on this
+device.
 
 ## Starting a new project here
 

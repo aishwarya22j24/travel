@@ -36,7 +36,15 @@ void main() {
     expect(restored.checklistItems.single.isChecked, isTrue);
   });
 
-  test('rejects invalid serialized checklist categories', () async {
+  test('loads an empty state when no saved data exists', () async {
+    final restored = await AppPersistenceService().load();
+
+    expect(restored.temperatureBandId, isNull);
+    expect(restored.checklistItems, isEmpty);
+    expect(restored.recoveredFromInvalidData, isFalse);
+  });
+
+  test('clears invalid data and reports recovery', () async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString(
       'altitude_pack_state',
@@ -44,6 +52,26 @@ void main() {
           '"isCustom":true}]}',
     );
 
-    expect(AppPersistenceService().load(), throwsFormatException);
+    final persistence = AppPersistenceService();
+    final restored = await persistence.load();
+
+    expect(restored.temperatureBandId, isNull);
+    expect(restored.checklistItems, isEmpty);
+    expect(restored.recoveredFromInvalidData, isTrue);
+    expect(preferences.containsKey('altitude_pack_state'), isFalse);
+  });
+
+  test('clears saved data for an unknown temperature band', () async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(
+      'altitude_pack_state',
+      '{"temperatureBandId":"unknown","checklistItems":[]}',
+    );
+
+    final restored = await AppPersistenceService().load();
+
+    expect(restored.temperatureBandId, isNull);
+    expect(restored.recoveredFromInvalidData, isTrue);
+    expect(preferences.containsKey('altitude_pack_state'), isFalse);
   });
 }

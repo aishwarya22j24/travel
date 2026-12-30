@@ -2,16 +2,19 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/temperature_bands.dart';
 import '../models/packing_checklist_item.dart';
 
 class PersistedAppState {
   const PersistedAppState({
     this.temperatureBandId,
     this.checklistItems = const [],
+    this.recoveredFromInvalidData = false,
   });
 
   final String? temperatureBandId;
   final List<PackingChecklistItem> checklistItems;
+  final bool recoveredFromInvalidData;
 
   Map<String, Object?> toJson() => {
     'temperatureBandId': temperatureBandId,
@@ -53,11 +56,27 @@ class AppPersistenceService {
     final encodedState = preferences.getString(_stateKey);
     if (encodedState == null) return const PersistedAppState();
 
-    final decodedState = jsonDecode(encodedState);
-    if (decodedState is! Map<String, dynamic>) {
-      throw const FormatException('Invalid saved packing data.');
+    try {
+      final decodedState = jsonDecode(encodedState);
+      if (decodedState is! Map<String, dynamic>) {
+        throw const FormatException('Invalid saved packing data.');
+      }
+
+      final state = PersistedAppState.fromJson(decodedState);
+      if (state.temperatureBandId != null &&
+          !defaultTemperatureBands.any(
+            (band) => band.id == state.temperatureBandId,
+          )) {
+        throw const FormatException('Unknown saved temperature band.');
+      }
+      return state;
+    } on FormatException {
+      final removed = await preferences.remove(_stateKey);
+      if (!removed && preferences.containsKey(_stateKey)) {
+        throw StateError('Unable to clear invalid saved packing data.');
+      }
+      return const PersistedAppState(recoveredFromInvalidData: true);
     }
-    return PersistedAppState.fromJson(decodedState);
   }
 
   Future<void> save(PersistedAppState state) async {

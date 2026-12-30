@@ -499,6 +499,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Your list is ready to start'), findsOneWidget);
     expect(find.text('Trail socks'), findsNothing);
+    final savedState = await AppPersistenceService().load();
+    expect(savedState.temperatureBandId, 'below_minus_10_c');
+    expect(savedState.checklistItems, isEmpty);
+
+    await tester.tap(find.byKey(const ValueKey('navigation-recommendations')));
+    await tester.pumpAndSettle();
+    expect(find.text('Selected range: Below -10°C.'), findsOneWidget);
+    expect(find.text('Heavyweight thermal base layers'), findsOneWidget);
+  });
+
+  testWidgets('starts a new list when stored data is invalid', (tester) async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString('altitude_pack_state', '{invalid json');
+
+    await tester.pumpWidget(const MaterialApp(home: MainNavigationScreen()));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Saved packing data was invalid. A new list was started.'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('navigation-my-list')));
+    await tester.pumpAndSettle();
+    expect(find.text('Your list is ready to start'), findsOneWidget);
+    expect(preferences.containsKey('altitude_pack_state'), isFalse);
   });
 
   testWidgets('restores and saves temperature and checklist state', (
