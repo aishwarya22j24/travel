@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/clothing_suggestion.dart';
+import '../models/packing_checklist_item.dart';
 import '../models/temperature_band.dart';
 import 'about_screen.dart';
 import 'home_screen.dart';
@@ -17,6 +19,11 @@ class MainNavigationScreen extends StatefulWidget {
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _selectedIndex = 0;
   TemperatureBand? _selectedBand;
+  List<PackingChecklistItem> _checklistItems = [];
+
+  String _normalizedName(String name) {
+    return name.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+  }
 
   void _selectDestination(int index) {
     setState(() {
@@ -27,6 +34,79 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   void _continueToRecommendations() {
     if (_selectedBand == null) return;
     _selectDestination(2);
+  }
+
+  void _generateChecklist(List<ClothingSuggestion> suggestions) {
+    final customItems = _checklistItems.where((item) => item.isCustom).toList();
+    final checkedByName = {
+      for (final item in _checklistItems)
+        _normalizedName(item.name): item.isChecked,
+    };
+    final seenNames = {
+      for (final item in customItems) _normalizedName(item.name),
+    };
+    final generatedItems = <PackingChecklistItem>[];
+
+    for (final suggestion in suggestions) {
+      final normalizedName = _normalizedName(suggestion.name);
+      if (!seenNames.add(normalizedName)) continue;
+
+      generatedItems.add(
+        PackingChecklistItem(
+          name: suggestion.name,
+          description: suggestion.description,
+          category: suggestion.category,
+          isCustom: false,
+          isChecked: checkedByName[normalizedName] ?? false,
+        ),
+      );
+    }
+
+    setState(() {
+      _checklistItems = [...customItems, ...generatedItems];
+    });
+  }
+
+  void _addCustomItem(String name) {
+    final trimmedName = name.trim();
+    if (trimmedName.isEmpty) return;
+
+    final normalizedName = _normalizedName(trimmedName);
+    final existingIndex = _checklistItems.indexWhere(
+      (item) => _normalizedName(item.name) == normalizedName,
+    );
+
+    setState(() {
+      final updatedItems = List<PackingChecklistItem>.of(_checklistItems);
+      if (existingIndex >= 0) {
+        updatedItems[existingIndex] = updatedItems[existingIndex].copyWith(
+          isCustom: true,
+        );
+      } else {
+        updatedItems.add(
+          PackingChecklistItem(
+            name: trimmedName,
+            description: 'Added by you.',
+            isCustom: true,
+          ),
+        );
+      }
+      _checklistItems = updatedItems;
+    });
+  }
+
+  void _toggleChecklistItem(String name) {
+    final normalizedName = _normalizedName(name);
+    setState(() {
+      _checklistItems = _checklistItems.map((item) {
+        if (_normalizedName(item.name) != normalizedName) return item;
+        return item.copyWith(isChecked: !item.isChecked);
+      }).toList();
+    });
+  }
+
+  void _resetChecklist() {
+    setState(() => _checklistItems = []);
   }
 
   @override
@@ -46,8 +126,17 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             },
             onContinue: _continueToRecommendations,
           ),
-          RecommendationsScreen(temperatureBand: _selectedBand),
-          MyPackingListScreen(onStartPacking: () => _selectDestination(1)),
+          RecommendationsScreen(
+            temperatureBand: _selectedBand,
+            onGenerateChecklist: _generateChecklist,
+          ),
+          MyPackingListScreen(
+            items: _checklistItems,
+            onStartPacking: () => _selectDestination(1),
+            onAddCustomItem: _addCustomItem,
+            onToggleItem: _toggleChecklistItem,
+            onReset: _resetChecklist,
+          ),
           const AboutScreen(),
         ],
       ),

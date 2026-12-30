@@ -62,4 +62,96 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Start Packing'), findsOneWidget);
   });
+
+  testWidgets('generating a checklist keeps custom items until reset', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: MainNavigationScreen()));
+
+    await tester.tap(find.text('Start Packing'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('temperature-band-above_15_c')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Generate packing checklist'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('navigation-my-list')));
+    await tester.pumpAndSettle();
+    expect(find.text('Light moisture-wicking shirt'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('add-custom-checklist-item')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('custom-item-name')),
+      'Camera',
+    );
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('custom-item-name')))
+          .controller!
+          .text,
+      'Camera',
+    );
+    await tester.tap(find.text('Add item'));
+    await tester.pumpAndSettle();
+    expect(find.text('Camera'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('checklist-item-Camera')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<CheckboxListTile>(
+            find.byKey(const ValueKey('checklist-item-Camera')),
+          )
+          .value,
+      isTrue,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('navigation-temperature')));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('temperature-band-below_minus_10_c')),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -250));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('temperature-band-below_minus_10_c')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Generate packing checklist'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('navigation-my-list')));
+    await tester.pumpAndSettle();
+    expect(find.text('Camera'), findsOneWidget);
+    expect(find.text('Heavyweight thermal base layers'), findsOneWidget);
+    expect(find.text('Light moisture-wicking shirt'), findsNothing);
+    expect(
+      tester
+          .widget<CheckboxListTile>(
+            find.byKey(const ValueKey('checklist-item-Camera')),
+          )
+          .value,
+      isTrue,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('reset-checklist')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('cancel-checklist-reset')));
+    await tester.pumpAndSettle();
+    expect(find.text('Camera'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('reset-checklist')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('confirm-checklist-reset')));
+    await tester.pumpAndSettle();
+    expect(find.text('Your list is ready to start'), findsOneWidget);
+    expect(find.text('Camera'), findsNothing);
+  });
 }
