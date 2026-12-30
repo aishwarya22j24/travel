@@ -116,6 +116,13 @@ void main() {
       ),
     );
 
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('packing-item-search')))
+          .decoration!
+          .labelText,
+      'Search clothing',
+    );
     expect(find.text('1 of 2 items packed'), findsOneWidget);
     expect(find.text('50%'), findsOneWidget);
     expect(find.text('Thermal base layer'), findsOneWidget);
@@ -152,6 +159,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Thermal base layer'), findsOneWidget);
     expect(find.text('Rain shell'), findsOneWidget);
+  });
+
+  testWidgets('empty checklist remains usable on a compact screen', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MyPackingListScreen(
+          items: const [],
+          onStartPacking: () {},
+          onAddCustomItem: (_, _) => true,
+          onEditItem: (_, _, _) => true,
+          onRemoveItem: (_) => null,
+          onRestoreItem: (_, _) => true,
+          onToggleItem: (_) {},
+          onReset: () {},
+        ),
+      ),
+    );
+
+    expect(find.text('Your list is ready to start'), findsOneWidget);
+    expect(find.text('Start Packing'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('generating a checklist keeps custom items until reset', (

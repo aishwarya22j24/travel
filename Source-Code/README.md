@@ -66,6 +66,9 @@ the app opens. Missing data starts an empty list; invalid data is cleared with
 a notice. Confirmed checklist resets keep the selected temperature, so its
 offline default recommendations remain available. Saved data stays on this
 device.
+The About screen summarizes base, mid, and outer layers, footwear, and
+accessories. It explains that recommendations are general references and that
+weather, wind, precipitation, and activity affect clothing needs.
 
 ## Starting a new project here
 

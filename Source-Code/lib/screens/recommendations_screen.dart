@@ -23,8 +23,32 @@ class RecommendationsScreen extends StatelessWidget {
     if (band == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Recommendations')),
-        body: const Center(
-          child: Text('Choose a temperature range before continuing.'),
+        body: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.thermostat_outlined,
+                  size: 48,
+                  color: Theme.of(context).colorScheme.primary,
+                  semanticLabel: 'No temperature range selected',
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  'Choose a temperature range',
+                  style: Theme.of(context).textTheme.titleLarge,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                const Text(
+                  'Choose a temperature range before continuing.',
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
         ),
       );
     }

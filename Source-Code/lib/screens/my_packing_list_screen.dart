@@ -177,10 +177,12 @@ class MyPackingListScreen extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    '$packedCount of ${items.length} items packed',
-                    key: const ValueKey('packed-item-count'),
-                    style: Theme.of(context).textTheme.titleMedium,
+                  Flexible(
+                    child: Text(
+                      '$packedCount of ${items.length} items packed',
+                      key: const ValueKey('packed-item-count'),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                   ),
                   Text(
                     '${(progress * 100).round()}%',
@@ -229,10 +231,11 @@ class MyPackingListScreen extends StatelessWidget {
           Expanded(
             child: items.isEmpty
                 ? Center(
-                    child: Padding(
+                    child: SingleChildScrollView(
                       padding: const EdgeInsets.all(AppSpacing.lg),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           const Icon(Icons.backpack_outlined, size: 64),
                           const SizedBox(height: AppSpacing.md),
@@ -339,7 +342,8 @@ class _ChecklistItemsBrowserState extends State<_ChecklistItemsBrowser> {
                 controller: _searchController,
                 onChanged: (value) => setState(() => _searchQuery = value),
                 decoration: InputDecoration(
-                  hintText: 'Search clothing',
+                  labelText: 'Search clothing',
+                  hintText: 'Search by item name',
                   prefixIcon: const Icon(Icons.search),
                   suffixIcon: _searchQuery.isEmpty
                       ? null
