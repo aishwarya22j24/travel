@@ -157,6 +157,51 @@ class MyPackingListScreen extends StatelessWidget {
     );
   }
 
+  Widget _progressSummary(BuildContext context) {
+    final packedCount = items.where((item) => item.isChecked).length;
+    final progress = items.isEmpty ? 0.0 : packedCount / items.length;
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.lg,
+            AppSpacing.lg,
+            0,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '$packedCount of ${items.length} items packed',
+                    key: const ValueKey('packed-item-count'),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  Text(
+                    '${(progress * 100).round()}%',
+                    key: const ValueKey('packed-item-percentage'),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              LinearProgressIndicator(
+                key: const ValueKey('packed-item-progress'),
+                value: progress,
+                minHeight: 6,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -178,58 +223,43 @@ class MyPackingListScreen extends StatelessWidget {
             ),
         ],
       ),
-      body: items.isEmpty
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.backpack_outlined, size: 64),
-                    const SizedBox(height: AppSpacing.md),
-                    Text(
-                      'Your list is ready to start',
-                      style: Theme.of(context).textTheme.titleLarge,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      'Choose a trail temperature to generate your checklist.',
-                      style: Theme.of(context).textTheme.bodyLarge,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
-                    FilledButton.icon(
-                      onPressed: onStartPacking,
-                      icon: const Icon(Icons.terrain),
-                      label: const Text('Start Packing'),
-                    ),
-                  ],
-                ),
-              ),
-            )
-          : Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 640),
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.lg,
-                        AppSpacing.lg,
-                        AppSpacing.lg,
-                        0,
-                      ),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          '${items.where((item) => item.isChecked).length} of '
-                          '${items.length} items packed',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
+      body: Column(
+        children: [
+          _progressSummary(context),
+          Expanded(
+            child: items.isEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.backpack_outlined, size: 64),
+                          const SizedBox(height: AppSpacing.md),
+                          Text(
+                            'Your list is ready to start',
+                            style: Theme.of(context).textTheme.titleLarge,
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            'Choose a trail temperature to generate your checklist.',
+                            style: Theme.of(context).textTheme.bodyLarge,
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: AppSpacing.lg),
+                          FilledButton.icon(
+                            onPressed: onStartPacking,
+                            icon: const Icon(Icons.terrain),
+                            label: const Text('Start Packing'),
+                          ),
+                        ],
                       ),
                     ),
-                    Expanded(
+                  )
+                : Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 640),
                       child: ListView(
                         padding: const EdgeInsets.all(AppSpacing.lg),
                         children: [
@@ -253,10 +283,10 @@ class MyPackingListScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                  ],
-                ),
-              ),
-            ),
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }

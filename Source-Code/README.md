@@ -52,8 +52,10 @@ recommendation service removes duplicate names case-insensitively and ignores
 leading, trailing, and repeated spaces.
 Recommendation cards expand to explain the purpose of each clothing category.
 Generate a checklist from recommendations, add custom clothing by name and
-category, edit item names and categories, and check off packed items. Empty names
-and missing categories are rejected; names that match an existing item
+category, edit item names and categories, check off packed items, and track
+progress with packed/total counts, a percentage, and a progress bar. An empty
+checklist displays zero progress. Empty names and missing categories are
+rejected; names that match an existing item
 case-insensitively and after whitespace normalization are not added. Regenerating
 replaces generated suggestions but keeps added or edited custom items and
 matching checked state. Remove individual items and restore them with the

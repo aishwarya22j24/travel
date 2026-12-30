@@ -53,6 +53,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(MyPackingListScreen), findsOneWidget);
     expect(find.text('Your list is ready to start'), findsOneWidget);
+    expect(find.text('0 of 0 items packed'), findsOneWidget);
+    expect(find.text('0%'), findsOneWidget);
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(
+            find.byKey(const ValueKey('packed-item-progress')),
+          )
+          .value,
+      0,
+    );
 
     await tester.tap(find.byKey(const ValueKey('navigation-about')));
     await tester.pumpAndSettle();
@@ -198,18 +208,31 @@ void main() {
     final cameraItem = find.byKey(const ValueKey('checklist-item-Camera'));
     String packedCount() =>
         tester.widget<Text>(find.textContaining('items packed')).data!;
+    double progressValue() => tester
+        .widget<LinearProgressIndicator>(
+          find.byKey(const ValueKey('packed-item-progress')),
+        )
+        .value!;
     final initialPackedCount = packedCount();
     expect(initialPackedCount, startsWith('0 of '));
+    final totalItems = int.parse(
+      RegExp(r'^0 of (\d+) items packed$').firstMatch(initialPackedCount)![1]!,
+    );
+    expect(find.text('0%'), findsOneWidget);
+    expect(progressValue(), 0);
 
     await tester.tap(cameraItem);
     await tester.pump();
     expect(tester.widget<CheckboxListTile>(cameraItem).value, isTrue);
     expect(packedCount(), initialPackedCount.replaceFirst('0 of', '1 of'));
+    expect(find.text('${(100 / totalItems).round()}%'), findsOneWidget);
+    expect(progressValue(), closeTo(1 / totalItems, 0.0001));
 
     await tester.tap(cameraItem);
     await tester.pump();
     expect(tester.widget<CheckboxListTile>(cameraItem).value, isFalse);
     expect(packedCount(), initialPackedCount);
+    expect(progressValue(), 0);
 
     await tester.tap(cameraItem);
     await tester.pump();
@@ -360,6 +383,8 @@ void main() {
       '${int.parse(packedBeforeParts[1]!) - 1} of '
       '${int.parse(packedBeforeParts[2]!) - 1} items packed',
     );
+    expect(find.text('0%'), findsOneWidget);
+    expect(progressValue(), 0);
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
     expect(find.text('Trail socks'), findsOneWidget);
@@ -372,6 +397,13 @@ void main() {
       isTrue,
     );
     expect(packedCount(), packedBeforeRemoval);
+    expect(
+      progressValue(),
+      closeTo(
+        int.parse(packedBeforeParts[1]!) / int.parse(packedBeforeParts[2]!),
+        0.0001,
+      ),
+    );
 
     await tester.tap(find.byKey(const ValueKey('reset-checklist')));
     await tester.pumpAndSettle();
