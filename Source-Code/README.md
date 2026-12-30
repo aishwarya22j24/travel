@@ -70,6 +70,26 @@ The About screen summarizes base, mid, and outer layers, footwear, and
 accessories. It explains that recommendations are general references and that
 weather, wind, precipitation, and activity affect clothing needs.
 
+## Android release build
+
+The Android toolchain was verified with Android SDK 36.0.0, Java 25, Gradle
+9.5.0, and NDK 28.2.13676358. Run these commands from this folder:
+
+```powershell
+flutter clean
+flutter pub get
+flutter build apk --release
+Copy-Item .\build\app\outputs\flutter-apk\app-release.apk ..\apk\Altitude_Pack.apk
+```
+
+The release build succeeded. The copied APK is
+`../apk/Altitude_Pack.apk` (50,450,315 bytes); the original remains at
+`build/app/outputs/flutter-apk/app-release.apk`. Release builds currently use
+the Flutter debug signing config and are not ready for store publication.
+During this build, `flutter clean` reported OneDrive file-lock warnings while
+removing existing generated directories, but dependency resolution and the APK
+build completed successfully.
+
 ## Starting a new project here
 
 If this folder is empty, scaffold the app in place:

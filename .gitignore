@@ -1,6 +1,7 @@
 # Build output
 **/.dart_tool/
 **/build/
+apk/*.apk
 **/.idea/
 **/*.iml
 **/android/.gradle/
