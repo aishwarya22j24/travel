@@ -10,6 +10,8 @@ class MyPackingListScreen extends StatelessWidget {
     required this.onStartPacking,
     required this.onAddCustomItem,
     required this.onEditItem,
+    required this.onRemoveItem,
+    required this.onRestoreItem,
     required this.onToggleItem,
     required this.onReset,
     super.key,
@@ -24,6 +26,9 @@ class MyPackingListScreen extends StatelessWidget {
     PackingCategory category,
   )
   onEditItem;
+  final int? Function(PackingChecklistItem item) onRemoveItem;
+  final bool Function(PackingChecklistItem item, int originalIndex)
+  onRestoreItem;
   final ValueChanged<String> onToggleItem;
   final VoidCallback onReset;
 
@@ -69,6 +74,35 @@ class MyPackingListScreen extends StatelessWidget {
     );
   }
 
+  void _removeChecklistItem(BuildContext context, PackingChecklistItem item) {
+    final originalIndex = onRemoveItem(item);
+    if (originalIndex == null || !context.mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.clearSnackBars();
+    messenger.removeCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('${item.name} removed from your list.'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () {
+            if (!onRestoreItem(item, originalIndex)) {
+              messenger.showSnackBar(
+                const SnackBar(
+                  content: Text(
+                    'This item could not be restored because its name is '
+                    'already in your list.',
+                  ),
+                ),
+              );
+            }
+          },
+        ),
+      ),
+    );
+  }
+
   Future<void> _confirmReset(BuildContext context) async {
     final shouldReset = await showDialog<bool>(
       context: context,
@@ -103,11 +137,22 @@ class MyPackingListScreen extends StatelessWidget {
       title: Text(item.name),
       subtitle: Text(item.description),
       controlAffinity: ListTileControlAffinity.leading,
-      secondary: IconButton(
-        key: ValueKey('edit-checklist-item-${item.name}'),
-        tooltip: 'Edit item',
-        onPressed: () => _promptToEditItem(context, item),
-        icon: const Icon(Icons.edit_outlined),
+      secondary: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            key: ValueKey('edit-checklist-item-${item.name}'),
+            tooltip: 'Edit item',
+            onPressed: () => _promptToEditItem(context, item),
+            icon: const Icon(Icons.edit_outlined),
+          ),
+          IconButton(
+            key: ValueKey('remove-checklist-item-${item.name}'),
+            tooltip: 'Remove item',
+            onPressed: () => _removeChecklistItem(context, item),
+            icon: const Icon(Icons.delete_outline),
+          ),
+        ],
       ),
     );
   }

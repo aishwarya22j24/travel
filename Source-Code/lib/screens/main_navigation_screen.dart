@@ -125,6 +125,34 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     return true;
   }
 
+  int? _removeChecklistItem(PackingChecklistItem item) {
+    final normalizedName = _normalizedName(item.name);
+    final itemIndex = _checklistItems.indexWhere(
+      (candidate) => _normalizedName(candidate.name) == normalizedName,
+    );
+    if (itemIndex == -1) return null;
+
+    setState(() => _checklistItems.removeAt(itemIndex));
+    return itemIndex;
+  }
+
+  bool _restoreChecklistItem(PackingChecklistItem item, int originalIndex) {
+    final normalizedName = _normalizedName(item.name);
+    if (_checklistItems.any(
+      (candidate) => _normalizedName(candidate.name) == normalizedName,
+    )) {
+      return false;
+    }
+
+    setState(() {
+      final insertionIndex = originalIndex > _checklistItems.length
+          ? _checklistItems.length
+          : originalIndex;
+      _checklistItems.insert(insertionIndex, item);
+    });
+    return true;
+  }
+
   void _toggleChecklistItem(String name) {
     final normalizedName = _normalizedName(name);
     setState(() {
@@ -165,6 +193,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             onStartPacking: () => _selectDestination(1),
             onAddCustomItem: _addCustomItem,
             onEditItem: _editChecklistItem,
+            onRemoveItem: _removeChecklistItem,
+            onRestoreItem: _restoreChecklistItem,
             onToggleItem: _toggleChecklistItem,
             onReset: _resetChecklist,
           ),

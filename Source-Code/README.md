@@ -56,7 +56,8 @@ category, edit item names and categories, and check off packed items. Empty name
 and missing categories are rejected; names that match an existing item
 case-insensitively and after whitespace normalization are not added. Regenerating
 replaces generated suggestions but keeps added or edited custom items and
-matching checked state. Reset requires confirmation. Checklist data remains in
+matching checked state. Remove individual items and restore them with the
+snackbar's Undo action. Reset requires confirmation. Checklist data remains in
 memory while the app is open and is cleared when the app restarts.
 
 ## Starting a new project here

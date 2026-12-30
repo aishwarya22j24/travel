@@ -341,6 +341,37 @@ void main() {
           .value,
       isTrue,
     );
+    final packedBeforeRemoval = packedCount();
+    expect(packedBeforeRemoval, startsWith('1 of '));
+    final packedBeforeParts = RegExp(r'^(\d+) of (\d+) items packed$')
+        .firstMatch(packedBeforeRemoval)!;
+    await tester.tap(
+      find.byKey(const ValueKey('remove-checklist-item-Trail socks')),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      find.byKey(const ValueKey('checklist-item-Trail socks')),
+      findsNothing,
+    );
+    expect(find.text('Trail socks removed from your list.'), findsOneWidget);
+    expect(
+      packedCount(),
+      '${int.parse(packedBeforeParts[1]!) - 1} of '
+      '${int.parse(packedBeforeParts[2]!) - 1} items packed',
+    );
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Trail socks'), findsOneWidget);
+    expect(
+      tester
+          .widget<CheckboxListTile>(
+            find.byKey(const ValueKey('checklist-item-Trail socks')),
+          )
+          .value,
+      isTrue,
+    );
+    expect(packedCount(), packedBeforeRemoval);
 
     await tester.tap(find.byKey(const ValueKey('reset-checklist')));
     await tester.pumpAndSettle();
