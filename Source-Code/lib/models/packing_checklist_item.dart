@@ -4,8 +4,8 @@ class PackingChecklistItem {
   const PackingChecklistItem({
     required this.name,
     required this.description,
+    required this.category,
     required this.isCustom,
-    this.category,
     this.isChecked = false,
   });
 

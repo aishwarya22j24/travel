@@ -51,10 +51,13 @@ temperature. Clothing suggestions are stored locally in
 recommendation service removes duplicate names case-insensitively and ignores
 leading, trailing, and repeated spaces.
 Recommendation cards expand to explain the purpose of each clothing category.
-Generate a checklist from recommendations, add custom items, and check off packed
-items. Regenerating replaces generated suggestions but keeps custom items and
-matching checked state. Reset requires confirmation. Checklist data remains in
-memory while the app is open and is cleared when the app restarts.
+Generate a checklist from recommendations, add custom clothing by name and
+category, and check off packed items. Empty names and missing categories are
+rejected; names that match an existing item case-insensitively and after
+whitespace normalization are not added. Regenerating replaces generated
+suggestions but keeps custom items and matching checked state. Reset requires
+confirmation. Checklist data remains in memory while the app is open and is
+cleared when the app restarts.
 
 ## Starting a new project here
 

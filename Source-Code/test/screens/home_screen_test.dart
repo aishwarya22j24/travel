@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:altitude_pack/models/packing_category.dart';
 import 'package:altitude_pack/screens/about_screen.dart';
 import 'package:altitude_pack/screens/main_navigation_screen.dart';
 import 'package:altitude_pack/screens/my_packing_list_screen.dart';
@@ -83,20 +84,98 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('add-custom-checklist-item')));
     await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('submit-custom-checklist-item')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Enter an item name'), findsOneWidget);
+    expect(find.text('Choose a category'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('custom-item-name')),
+      '   ',
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('submit-custom-checklist-item')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Enter an item name'), findsOneWidget);
+
     await tester.enterText(
       find.byKey(const ValueKey('custom-item-name')),
       'Camera',
     );
     expect(
       tester
-          .widget<TextField>(find.byKey(const ValueKey('custom-item-name')))
+          .widget<TextFormField>(find.byKey(const ValueKey('custom-item-name')))
           .controller!
           .text,
       'Camera',
     );
-    await tester.tap(find.text('Add item'));
+    final categoryField = find.byType(DropdownButtonFormField<PackingCategory>);
+    await tester.tap(categoryField);
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Footwear').last);
+    await tester.pumpAndSettle();
+    expect(
+      tester.state<FormFieldState<PackingCategory>>(categoryField).value,
+      PackingCategory.footwear,
+    );
+    expect(
+      tester
+          .widget<TextFormField>(find.byKey(const ValueKey('custom-item-name')))
+          .controller!
+          .text,
+      'Camera',
+    );
+    await tester.tap(
+      find.byKey(const ValueKey('submit-custom-checklist-item')),
+    );
+    await tester.pumpAndSettle();
+    final listScroll = find.descendant(
+      of: find.byType(MyPackingListScreen),
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('checklist-item-Camera')),
+      250,
+      scrollable: listScroll.first,
+    );
+    expect(find.text('Enter an item name'), findsNothing);
+    expect(find.text('Choose a category'), findsNothing);
+    expect(
+      find.byKey(const ValueKey('submit-custom-checklist-item')),
+      findsNothing,
+    );
     expect(find.text('Camera'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('checklist-category-footwear')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('add-custom-checklist-item')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('custom-item-name')),
+      '  cAMERA ',
+    );
+    await tester.tap(categoryField);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Accessories').last);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey('submit-custom-checklist-item')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('An item with that name is already added.'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('checklist-item-Camera')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('checklist-category-footwear')),
+      findsOneWidget,
+    );
 
     final cameraItem = find.byKey(const ValueKey('checklist-item-Camera'));
     String packedCount() =>
@@ -120,27 +199,53 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('navigation-temperature')));
     await tester.pumpAndSettle();
+    final temperatureScroll = find.descendant(
+      of: find.byType(TemperatureSelectionScreen),
+      matching: find.byType(Scrollable),
+    );
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('temperature-band-below_minus_10_c')),
       250,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: temperatureScroll.first,
     );
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -250));
+    await tester.drag(temperatureScroll.first, const Offset(0, -250));
     await tester.pumpAndSettle();
     await tester.tap(
       find.byKey(const ValueKey('temperature-band-below_minus_10_c')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Continue'));
+    tester
+        .widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue'))
+        .onPressed!
+        .call();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Generate packing checklist'));
+    tester
+        .widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Generate packing checklist'),
+        )
+        .onPressed!
+        .call();
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('navigation-my-list')));
     await tester.pumpAndSettle();
-    expect(find.text('Camera'), findsOneWidget);
+    await tester.drag(listScroll.first, const Offset(0, 1000));
+    await tester.pumpAndSettle();
     expect(find.text('Heavyweight thermal base layers'), findsOneWidget);
     expect(find.text('Light moisture-wicking shirt'), findsNothing);
+    for (
+      var attempt = 0;
+      attempt < 6 &&
+          find
+              .byKey(const ValueKey('checklist-item-Camera'))
+              .evaluate()
+              .isEmpty;
+      attempt++
+    ) {
+      await tester.drag(listScroll.first, const Offset(0, -300));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Camera'), findsOneWidget);
     expect(
       tester
           .widget<CheckboxListTile>(

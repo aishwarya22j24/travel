@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/clothing_suggestion.dart';
+import '../models/packing_category.dart';
 import '../models/packing_checklist_item.dart';
 import '../models/temperature_band.dart';
 import 'about_screen.dart';
@@ -67,32 +68,28 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     });
   }
 
-  void _addCustomItem(String name) {
+  bool _addCustomItem(String name, PackingCategory category) {
     final trimmedName = name.trim();
-    if (trimmedName.isEmpty) return;
+    if (trimmedName.isEmpty) return false;
 
     final normalizedName = _normalizedName(trimmedName);
-    final existingIndex = _checklistItems.indexWhere(
+    final alreadyExists = _checklistItems.any(
       (item) => _normalizedName(item.name) == normalizedName,
     );
+    if (alreadyExists) return false;
 
     setState(() {
-      final updatedItems = List<PackingChecklistItem>.of(_checklistItems);
-      if (existingIndex >= 0) {
-        updatedItems[existingIndex] = updatedItems[existingIndex].copyWith(
+      _checklistItems = [
+        ..._checklistItems,
+        PackingChecklistItem(
+          name: trimmedName,
+          description: 'Added by you.',
+          category: category,
           isCustom: true,
-        );
-      } else {
-        updatedItems.add(
-          PackingChecklistItem(
-            name: trimmedName,
-            description: 'Added by you.',
-            isCustom: true,
-          ),
-        );
-      }
-      _checklistItems = updatedItems;
+        ),
+      ];
     });
+    return true;
   }
 
   void _toggleChecklistItem(String name) {

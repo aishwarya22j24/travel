@@ -16,17 +16,24 @@ class MyPackingListScreen extends StatelessWidget {
 
   final List<PackingChecklistItem> items;
   final VoidCallback onStartPacking;
-  final ValueChanged<String> onAddCustomItem;
+  final bool Function(String name, PackingCategory category) onAddCustomItem;
   final ValueChanged<String> onToggleItem;
   final VoidCallback onReset;
 
   Future<void> _promptForCustomItem(BuildContext context) async {
-    final name = await showDialog<String>(
+    final item = await showDialog<_CustomChecklistItem>(
       context: context,
       builder: (context) => const _CustomChecklistItemDialog(),
     );
 
-    if (name != null) onAddCustomItem(name);
+    if (item == null || !context.mounted) return;
+    if (!onAddCustomItem(item.name, item.category)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('An item with that name is already added.'),
+        ),
+      );
+    }
   }
 
   Future<void> _confirmReset(BuildContext context) async {
@@ -68,8 +75,6 @@ class MyPackingListScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final customItems = items.where((item) => item.isCustom).toList();
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('My Packing List'),
@@ -122,36 +127,48 @@ class MyPackingListScreen extends StatelessWidget {
           : Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 640),
-                child: ListView(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Column(
                   children: [
-                    Text(
-                      '${items.where((item) => item.isChecked).length} of '
-                      '${items.length} items packed',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    if (customItems.isNotEmpty) ...[
-                      const SizedBox(height: AppSpacing.md),
-                      Text(
-                        'Custom items',
-                        style: Theme.of(context).textTheme.titleMedium,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.lg,
+                        AppSpacing.lg,
+                        AppSpacing.lg,
+                        0,
                       ),
-                      for (final item in customItems) _checklistTile(item),
-                    ],
-                    for (final category in PackingCategory.values)
-                      if (items.any(
-                        (item) => !item.isCustom && item.category == category,
-                      )) ...[
-                        const SizedBox(height: AppSpacing.md),
-                        Text(
-                          category.label,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          '${items.where((item) => item.isChecked).length} of '
+                          '${items.length} items packed',
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
-                        for (final item in items.where(
-                          (item) => !item.isCustom && item.category == category,
-                        ))
-                          _checklistTile(item),
-                      ],
+                      ),
+                    ),
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.all(AppSpacing.lg),
+                        children: [
+                          for (final category in PackingCategory.values)
+                            if (items.any(
+                              (item) => item.category == category,
+                            )) ...[
+                              const SizedBox(height: AppSpacing.md),
+                              Text(
+                                category.label,
+                                key: ValueKey(
+                                  'checklist-category-${category.id}',
+                                ),
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                              for (final item in items.where(
+                                (item) => item.category == category,
+                              ))
+                                _checklistTile(item),
+                            ],
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -170,7 +187,17 @@ class _CustomChecklistItemDialog extends StatefulWidget {
 
 class _CustomChecklistItemDialogState
     extends State<_CustomChecklistItemDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _categoryFieldKey = GlobalKey<FormFieldState<PackingCategory>>();
   final _controller = TextEditingController();
+
+  void _submit(BuildContext context) {
+    if (!_formKey.currentState!.validate()) return;
+    final category = _categoryFieldKey.currentState!.value;
+    if (category == null) return;
+    Navigator.of(context)
+        .pop(_CustomChecklistItem(_controller.text.trim(), category));
+  }
 
   @override
   void dispose() {
@@ -182,13 +209,40 @@ class _CustomChecklistItemDialogState
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Add a custom item'),
-      content: TextField(
-        key: const ValueKey('custom-item-name'),
-        controller: _controller,
-        autofocus: true,
-        textInputAction: TextInputAction.done,
-        decoration: const InputDecoration(labelText: 'Item name'),
-        onSubmitted: (value) => Navigator.of(context).pop(value),
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextFormField(
+              key: const ValueKey('custom-item-name'),
+              controller: _controller,
+              autofocus: true,
+              textInputAction: TextInputAction.done,
+              decoration: const InputDecoration(labelText: 'Item name'),
+              validator: (value) => value == null || value.trim().isEmpty
+                  ? 'Enter an item name'
+                  : null,
+              onFieldSubmitted: (_) => _submit(context),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            DropdownButtonFormField<PackingCategory>(
+              key: _categoryFieldKey,
+              initialValue: null,
+              decoration: const InputDecoration(labelText: 'Category'),
+              items: [
+                for (final category in PackingCategory.values)
+                  DropdownMenuItem(
+                    value: category,
+                    child: Text(category.label),
+                  ),
+              ],
+              onChanged: (_) {},
+              validator: (category) =>
+                  category == null ? 'Choose a category' : null,
+            ),
+          ],
+        ),
       ),
       actions: [
         TextButton(
@@ -196,10 +250,18 @@ class _CustomChecklistItemDialogState
           child: const Text('Cancel'),
         ),
         FilledButton(
-          onPressed: () => Navigator.of(context).pop(_controller.text),
+          key: const ValueKey('submit-custom-checklist-item'),
+          onPressed: () => _submit(context),
           child: const Text('Add item'),
         ),
       ],
     );
   }
+}
+
+class _CustomChecklistItem {
+  const _CustomChecklistItem(this.name, this.category);
+
+  final String name;
+  final PackingCategory category;
 }
